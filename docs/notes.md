@@ -1,0 +1,12 @@
+# Project notes
+
+## Timeline
+- Nov 23: EDA, cleaning and preprocessing pipeline
+- Nov 30: models (logistic, SVM, tree, ensembles) with CV and tuning
+- Dec 4: PCA, K-means, final comparison, threshold, interpretation
+- Dec 7: Streamlit app, slides, presentation
+
+## Decisions log
+- 02 preprocessing: drop `_MODE`/`_MEDI` when an `_AVG` twin exists (28 cols); drop columns > 60% missing except `OWN_CAR_AGE` (6 cols); missing indicators only for EXT_SOURCE_1/3, AMT_REQ_CREDIT_BUREAU_YEAR and the housing block (EXT_SOURCE_2 is missing in 0.2% of rows, no signal); log1p only where it reduces skew (4 amounts + CREDIT_INCOME_RATIO); one-hot with `min_frequency=0.01`.
+- Preprocessor is returned unfitted and goes inside each model pipeline, so CV re-fits it per fold (no leakage).
+- Open item for 03: some housing columns have a tiny IQR, so robust scaling gives extreme values; check only if linear/SVM results suffer.

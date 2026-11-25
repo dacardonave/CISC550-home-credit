@@ -1,0 +1,75 @@
+# Credit Default Prediction — Home Credit (CISC 550 Final Project)
+
+End-to-end classical machine learning project for CISC 550 Machine Learning (Mercy University, Fall 2026).
+Goal: predict whether a loan applicant will have payment difficulties (`TARGET = 1`).
+
+- Dataset: [Home Credit Default Risk (Kaggle)](https://www.kaggle.com/competitions/home-credit-default-risk) — main table `application_train.csv`
+- Final presentation: December 7, 2026
+
+## Project structure
+
+```
+data/raw/            Original Kaggle files (not versioned)
+data/processed/      Clean / feature-engineered datasets
+notebooks/           Analysis notebooks, run in order
+src/                 Production code: data, features, preprocessing, training, evaluation, prediction
+models/              Serialized pipelines and models
+reports/figures/     Charts for the report and slides
+app/                 Streamlit app
+docs/                Proposal and project notes
+```
+
+## How the project is organized
+
+Each stage is developed and explained step by step in a notebook. Once a stage is final, its logic is consolidated into a module in `src/`, and the notebook imports it to confirm both give the same result. The notebooks tell the end-to-end story; the `.py` modules are what runs in automation and deployment.
+
+| Notebook | Module |
+|---|---|
+| 01_eda.ipynb | data.py |
+| 02_preprocessing.ipynb | features.py, preprocessing.py |
+| 03_modeling.ipynb | train.py |
+| 04_pca_clustering.ipynb | clustering.py |
+| 05_evaluation.ipynb | evaluate.py |
+| app/ | predict.py |
+
+## Notebooks
+
+1. `01_eda.ipynb` — exploratory data analysis
+2. `02_preprocessing.ipynb` — cleaning, anomalies, feature engineering, pipeline
+3. `03_modeling.ipynb` — logistic regression, SVM, decision tree, ensembles, tuning
+4. `04_pca_clustering.ipynb` — PCA and K-means segmentation
+5. `05_evaluation.ipynb` — final comparison, threshold selection, interpretation
+
+## Setup
+
+Tested with Python 3.13. `requirements.txt` lists the direct dependencies with pinned versions; `requirements-lock.txt` is the full `pip freeze` of the environment used for the results.
+
+```bash
+cd ~/Documents/CISC550-home-credit
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m ipykernel install --user --name cisc550 --display-name "CISC550 (venv)"
+```
+
+## Running the pipeline
+
+```bash
+python -m src.train      # build features, train and save the final pipeline to models/
+python -m src.evaluate   # evaluate on the test set and save figures to reports/figures/
+streamlit run app/app.py # scoring app
+```
+
+## Getting the data
+
+1. Accept the competition rules on the Kaggle page (button "Join Competition").
+2. Create an API token in Kaggle → Settings → API → "Create New Token" and place `kaggle.json` in `~/.kaggle/` (`chmod 600 ~/.kaggle/kaggle.json`).
+3. Download and unzip:
+
+```bash
+kaggle competitions download -c home-credit-default-risk -f application_train.csv -p data/raw
+kaggle competitions download -c home-credit-default-risk -f HomeCredit_columns_description.csv -p data/raw
+cd data/raw && unzip -o '*.zip' && cd ../..
+```
+
+Alternatively, download the two files manually from the Kaggle page into `data/raw/`.
