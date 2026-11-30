@@ -52,6 +52,10 @@ pip install -r requirements.txt
 python -m ipykernel install --user --name cisc550 --display-name "CISC550 (venv)"
 ```
 
+## Execution time
+
+`03_modeling.ipynb` trains many models with 5-fold cross-validation. To keep re-runs fast, expensive results are cached in `models/cv_cache/` (not versioned). The cache key includes a hash of the preprocessing code in `src/`, so it is invalidated automatically when that code changes. Set `USE_CACHE = False` in the notebook, or delete the folder, to recompute everything.
+
 ## Running the pipeline
 
 ```bash

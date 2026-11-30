@@ -5,6 +5,8 @@
 Everything is learned from the training data only (column cutoffs, medians, scaling,
 categories), so the same fitted pipeline can be applied to new applications.
 """
+import re
+
 import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -18,6 +20,17 @@ LOG_COLS = ["AMT_INCOME_TOTAL", "AMT_CREDIT", "AMT_ANNUITY", "AMT_GOODS_PRICE", 
 
 # Categories seen in less than this share of the training rows are grouped together
 MIN_CATEGORY_FREQ = 0.01
+
+
+def _onehot_name(feature, category):
+    """Name of a one-hot column, e.g. ORGANIZATION_TYPE + 'Industry: type 3' -> ORGANIZATION_TYPE_Industry_type_3.
+
+    Categories contain spaces, colons, slashes and commas. Some libraries (e.g. LightGBM)
+    reject such characters in feature names, so anything that is not a letter, digit or
+    underscore is replaced.
+    """
+    clean = re.sub(r"[^0-9A-Za-z_]+", "_", str(category)).strip("_")
+    return f"{feature}_{clean}"
 
 
 # Column selectors. They are evaluated at fit time on the training data, so the
@@ -58,6 +71,7 @@ def build_preprocessor() -> Pipeline:
         ("onehot", OneHotEncoder(
             min_frequency=MIN_CATEGORY_FREQ,
             handle_unknown="infrequent_if_exist",
+            feature_name_combiner=_onehot_name,
             sparse_output=False,
         )),
     ])
