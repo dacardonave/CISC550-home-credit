@@ -2,14 +2,19 @@
 
 Both are unsupervised: they never see TARGET. The default rate is only used
 afterwards, to describe the segments.
+
+Usage: python -m src.clustering   (fits the segmenter on the training set and saves
+it to models/segmenter.joblib, with the segment names and profiles, for the app)
 """
+import joblib
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
-from src.config import RANDOM_STATE
+from src.config import MODELS, RANDOM_STATE, TARGET
+from src.data import load_application_train, split_train_test
 from src.preprocessing import build_preprocessor
 
 # Applicant profile used for segmentation: who the applicant is and what they ask for.
@@ -20,6 +25,16 @@ PROFILE_FEATURES = [
     "YEARS_EMPLOYED", "CNT_FAM_MEMBERS", "DAYS_EMPLOYED_ANOM", "REGION_RATING_CLIENT",
 ]
 N_SEGMENTS = 5
+
+# Names given in 04_pca_clustering.ipynb (section 4.3) after reading the segment profiles
+SEGMENT_NAMES = {
+    0: "Young, small short loans",
+    1: "Long-tenure employees",
+    2: "Higher income, large loans",
+    3: "Pensioners",
+    4: "Large loans, high repayment burden",
+}
+SEGMENTER_PATH = MODELS / "segmenter.joblib"
 
 
 def select_profile(X: pd.DataFrame) -> pd.DataFrame:
@@ -68,3 +83,26 @@ def segment_profile(engineered: pd.DataFrame, segments, y) -> pd.DataFrame:
     table.insert(0, "share", groups.size() / len(data))
     table.insert(1, "default_rate", groups["TARGET"].mean())
     return table
+
+
+def main():
+    df = load_application_train()
+    train_set, _ = split_train_test(df)
+    X_train, y_train = train_set.drop(columns=TARGET), train_set[TARGET]
+
+    segmenter = build_segmenter().fit(X_train)
+    segments = segmenter.named_steps["kmeans"].labels_
+    engineered = segmenter.named_steps["pre"].named_steps["features"].transform(X_train)
+    profile = segment_profile(engineered, segments, y_train).rename(index=SEGMENT_NAMES)
+
+    MODELS.mkdir(parents=True, exist_ok=True)
+    joblib.dump({"pipeline": segmenter, "names": SEGMENT_NAMES, "profile": profile}, SEGMENTER_PATH)
+    print(profile[["share", "default_rate"]].round(3).to_string())
+    print(f"Saved {SEGMENTER_PATH.relative_to(MODELS.parent)}")
+
+
+if __name__ == "__main__":
+    # Import through the package so the saved pipeline refers to src.clustering.select_profile
+    # (not to __main__), and can be loaded from any other module
+    from src.clustering import main as clustering_main
+    clustering_main()

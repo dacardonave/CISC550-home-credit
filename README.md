@@ -58,11 +58,18 @@ python -m ipykernel install --user --name cisc550 --display-name "CISC550 (venv)
 
 ## Running the pipeline
 
+Run from the project root, in this order (each step uses the output of the previous ones):
+
 ```bash
-python -m src.train      # build features, train and save the final pipeline to models/
-python -m src.evaluate   # evaluate on the test set and save figures to reports/figures/
-streamlit run app/app.py # scoring app
+python -m src.train       # cross-validate, train and save the final pipeline (models/model.joblib)
+python -m src.evaluate    # choose the cost-based threshold, evaluate once on the test set
+                          # (models/decision_threshold.json, reports/test_results.json)
+python -m src.clustering  # fit the K-means segmenter used by the app (models/segmenter.joblib)
+python -m src.predict     # optional: score a few test applicants from the command line
+streamlit run app/app.py  # scoring app
 ```
+
+The app picks applicants from the test set (never seen during training), shows the probability of default, the approve/reject decision, the applicant's segment and a SHAP explanation, and lets you change some fields ("what if") to see how the risk changes. A second tab summarizes the model's test-set results.
 
 ## Getting the data
 
