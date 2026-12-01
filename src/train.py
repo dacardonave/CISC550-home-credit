@@ -4,7 +4,8 @@ Usage: python -m src.train
 
 Cross-validates the final pipeline (preprocessing + LightGBM) on the training set,
 refits it on the whole training set and saves it to models/model.joblib, with a
-summary in models/model_info.json. The test set is not used here: it is kept for
+summary in models/model_info.json and the out-of-fold scores of the training rows
+in models/oof_scores.joblib. The test set is not used here: it is kept for
 the final evaluation (05_evaluation.ipynb / src/evaluate.py).
 """
 import json
@@ -24,6 +25,7 @@ from src.preprocessing import build_preprocessor
 
 MODEL_PATH = MODELS / "model.joblib"
 INFO_PATH = MODELS / "model_info.json"
+OOF_PATH = MODELS / "oof_scores.joblib"
 N_FOLDS = 5
 
 # Chosen in 03_modeling.ipynb, section 10 (randomized search with 5-fold CV)
@@ -79,7 +81,7 @@ def main():
     print(f"Training set: {X_train.shape} | default rate {y_train.mean():.2%}")
 
     start = time.time()
-    _, metrics = cross_validate_model(build_model(), X_train, y_train)
+    oof_scores, metrics = cross_validate_model(build_model(), X_train, y_train)
     print(f"{N_FOLDS}-fold CV ({time.time() - start:.0f} s): "
           f"ROC-AUC {metrics['roc_auc']:.4f} ± {metrics['roc_auc_std']:.4f} | "
           f"PR-AUC {metrics['pr_auc']:.4f} ± {metrics['pr_auc_std']:.4f} | "
@@ -88,6 +90,9 @@ def main():
     model = build_model().fit(X_train, y_train)
     MODELS.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, MODEL_PATH)
+    # Out-of-fold scores of the training rows: used to choose the decision threshold
+    # without looking at the test set (05_evaluation.ipynb)
+    joblib.dump(oof_scores, OOF_PATH)
     INFO_PATH.write_text(json.dumps({
         "model": "LightGBM",
         "params": FINAL_PARAMS,
@@ -95,7 +100,7 @@ def main():
         "n_features": len(model.named_steps["pre"].named_steps["columns"].get_feature_names_out()),
         "cv": metrics,
     }, indent=2))
-    print(f"Saved {MODEL_PATH.relative_to(MODELS.parent)} and {INFO_PATH.relative_to(MODELS.parent)}")
+    print("Saved", ", ".join(str(p.relative_to(MODELS.parent)) for p in (MODEL_PATH, INFO_PATH, OOF_PATH)))
 
 
 if __name__ == "__main__":
