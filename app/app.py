@@ -76,10 +76,9 @@ if "applicant_id" not in st.session_state:
 # ---------------------------------------------------------------- sidebar
 st.sidebar.header("1. Choose an applicant")
 st.sidebar.caption("Applicants from the test set: the model never saw them during training.")
-c1, c2, c3 = st.sidebar.columns(3)
-c1.button("Random", on_click=pick, args=("any",), width="stretch")
-c2.button("Approved", on_click=pick, args=("approve",), width="stretch")
-c3.button("Rejected", on_click=pick, args=("reject",), width="stretch")
+st.sidebar.button("Random applicant", on_click=pick, args=("any",), width="stretch")
+st.sidebar.button("Random approved applicant", on_click=pick, args=("approve",), width="stretch")
+st.sidebar.button("Random rejected applicant", on_click=pick, args=("reject",), width="stretch")
 applicant_id = st.sidebar.number_input("Applicant ID (SK_ID_CURR)", value=st.session_state["applicant_id"], step=1)
 if applicant_id not in test_scores.index:
     st.sidebar.error("This ID is not in the test set.")
@@ -160,8 +159,9 @@ with tab_score:
               delta=f"{p - test_scores[applicant_id]:+.1%} vs. original" if edited else None, delta_color="inverse")
     m2.metric("Decision", decision.upper(), help=f"Reject when the probability is at least {threshold:.1%} "
               "(threshold chosen from costs: a missed defaulter costs 5 times a rejected good applicant).")
-    m3.metric("Segment", segment, help=f"K-means segment (04_pca_clustering). Default rate of this segment "
-              f"in the training set: {segment_profile.loc[segment, 'default_rate']:.1%}")
+    with m3:
+        st.caption("Segment (K-means, 04_pca_clustering)")
+        st.markdown(f"**{segment}**  \nSegment default rate: {segment_profile.loc[segment, 'default_rate']:.1%}")
     if decision == "reject":
         st.error(f"**Reject.** The probability of default ({p:.1%}) is above the threshold of {threshold:.1%}, "
                  f"{p / portfolio_rate:.1f} times the average default rate ({portfolio_rate:.1%}).")
@@ -170,7 +170,7 @@ with tab_score:
                    f"(average default rate {portfolio_rate:.1%}).")
 
     # Where the applicant sits on the probability scale
-    fig, ax = plt.subplots(figsize=(10, 1.3))
+    fig, ax = plt.subplots(figsize=(12, 0.9))
     ax.axvspan(0, threshold, color="#d8efd8")
     ax.axvspan(threshold, 1, color="#f6d5d5")
     ax.axvline(portfolio_rate, color="grey", ls="--", lw=1)
@@ -180,7 +180,7 @@ with tab_score:
     ax.plot(p, 0.5, "v", color="black", markersize=14)
     ax.set(xlim=(0, max(0.6, p + 0.05)), yticks=[], xlabel="Probability of default")
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
-    st.pyplot(fig)
+    st.pyplot(fig, width="stretch")
     plt.close(fig)
 
     left, right = st.columns([3, 2])
