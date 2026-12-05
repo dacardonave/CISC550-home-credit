@@ -158,7 +158,8 @@ with tab_score:
     m1.metric("Probability of default", f"{p:.1%}",
               delta=f"{p - test_scores[applicant_id]:+.1%} vs. original" if edited else None, delta_color="inverse")
     m2.metric("Decision", decision.upper(), help=f"Reject when the probability is at least {threshold:.1%} "
-              "(threshold chosen from costs: a missed defaulter costs 5 times a rejected good applicant).")
+              f"(threshold chosen from costs: a missed defaulter costs {artifacts['cost_ratio']:g} times "
+              "a rejected good applicant).")
     with m3:
         st.caption("Segment (K-means, 04_pca_clustering)")
         st.markdown(f"**{segment}**  \nSegment default rate: {segment_profile.loc[segment, 'default_rate']:.1%}")
@@ -208,14 +209,20 @@ with tab_score:
     with right:
         st.subheader("Applicant")
         shown = applicant.iloc[0]
+
+        def amount(v):
+            # Money amount with thousands separator; a few applications have no annuity or goods price
+            return "missing" if pd.isna(v) else f"{v:,.0f}"
+
+        annuity_share = shown["AMT_ANNUITY"] / shown["AMT_INCOME_TOTAL"]
         st.table(pd.DataFrame({"value": {
             "Age": f"{-shown['DAYS_BIRTH'] / 365:.0f} years",
             "Employment": "pensioner / not employed" if shown["DAYS_EMPLOYED"] == DAYS_EMPLOYED_PLACEHOLDER
                           else f"{-shown['DAYS_EMPLOYED'] / 365:.1f} years",
-            "Income": f"{shown['AMT_INCOME_TOTAL']:,.0f}",
-            "Credit amount": f"{shown['AMT_CREDIT']:,.0f}",
-            "Annuity": f"{shown['AMT_ANNUITY']:,.0f} ({shown['AMT_ANNUITY'] / shown['AMT_INCOME_TOTAL']:.0%} of income)",
-            "Goods price": f"{shown['AMT_GOODS_PRICE']:,.0f}",
+            "Income": amount(shown["AMT_INCOME_TOTAL"]),
+            "Credit amount": amount(shown["AMT_CREDIT"]),
+            "Annuity": amount(shown["AMT_ANNUITY"]) + ("" if pd.isna(annuity_share) else f" ({annuity_share:.0%} of income)"),
+            "Goods price": amount(shown["AMT_GOODS_PRICE"]),
             "Contract type": str(shown["NAME_CONTRACT_TYPE"]),
             "Education": str(shown["NAME_EDUCATION_TYPE"]),
             "External scores (1, 2, 3)": ", ".join("missing" if pd.isna(shown[c]) else f"{shown[c]:.2f}"

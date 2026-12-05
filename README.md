@@ -10,13 +10,13 @@ Goal: predict whether a loan applicant will have payment difficulties (`TARGET =
 
 ```
 data/raw/            Original Kaggle files (not versioned)
-data/processed/      Clean / feature-engineered datasets
+data/processed/      Reserved; not used (features are computed inside the pipeline)
 notebooks/           Analysis notebooks, run in order
 src/                 Production code: data, features, preprocessing, training, evaluation, prediction
-models/              Serialized pipelines and models
-reports/figures/     Charts for the report and slides
+models/              Trained pipeline, threshold, segmenter and result cache (generated, not versioned)
+reports/             Figures for the report and slides; test-set results (test_results.json)
 app/                 Streamlit app
-docs/                Proposal and project notes
+docs/                Project notes and decisions log
 ```
 
 ## How the project is organized
@@ -40,12 +40,14 @@ Each stage is developed and explained step by step in a notebook. Once a stage i
 4. `04_pca_clustering.ipynb` — PCA and K-means segmentation
 5. `05_evaluation.ipynb` — final comparison, threshold selection, interpretation
 
+`05_evaluation.ipynb` loads the final model saved by `python -m src.train`, so run that command before it (see [Running the pipeline](#running-the-pipeline)). The test set is used only in `05`.
+
 ## Setup
 
 Tested with Python 3.13. `requirements.txt` lists the direct dependencies with pinned versions; `requirements-lock.txt` is the full `pip freeze` of the environment used for the results.
 
 ```bash
-cd ~/Documents/CISC550-home-credit
+cd CISC550-home-credit
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -54,7 +56,7 @@ python -m ipykernel install --user --name cisc550 --display-name "CISC550 (venv)
 
 ## Execution time
 
-`03_modeling.ipynb` trains many models with 5-fold cross-validation. To keep re-runs fast, expensive results are cached in `models/cv_cache/` (not versioned). The cache key includes a hash of the preprocessing code in `src/`, so it is invalidated automatically when that code changes. Set `USE_CACHE = False` in the notebook, or delete the folder, to recompute everything.
+`03_modeling.ipynb` trains many models with 5-fold cross-validation (a first run without cache takes about 35 minutes on a recent laptop; the whole project, about 40). To keep re-runs fast, expensive results of `03` and `04` are cached in `models/cv_cache/` (not versioned). The cache key includes a hash of the preprocessing code in `src/`, so it is invalidated automatically when that code changes. Set `USE_CACHE = False` in the notebook, or delete the folder, to recompute everything.
 
 ## Running the pipeline
 
@@ -66,7 +68,7 @@ python -m src.evaluate    # choose the cost-based threshold, evaluate once on th
                           # (models/decision_threshold.json, reports/test_results.json)
 python -m src.clustering  # fit the K-means segmenter used by the app (models/segmenter.joblib)
 python -m src.predict     # optional: score a few test applicants from the command line
-streamlit run app/app.py  # scoring app
+streamlit run app/app.py  # scoring app (needs the three steps above and the data in data/raw/)
 ```
 
 The app picks applicants from the test set (never seen during training), shows the probability of default, the approve/reject decision, the applicant's segment and a SHAP explanation, and lets you change some fields ("what if") to see how the risk changes. A second tab summarizes the model's test-set results.

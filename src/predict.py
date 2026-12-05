@@ -21,11 +21,13 @@ from src.train import MODEL_PATH
 
 
 def load_artifacts() -> dict:
-    """Fitted model, decision threshold, segmenter and a SHAP explainer."""
+    """Fitted model, decision threshold (with the costs it came from), segmenter and a SHAP explainer."""
     model = joblib.load(MODEL_PATH)
+    decision = json.loads(THRESHOLD_PATH.read_text())
     return {
         "model": model,
-        "threshold": json.loads(THRESHOLD_PATH.read_text())["threshold"],
+        "threshold": decision["threshold"],
+        "cost_ratio": decision["cost_fn"] / decision["cost_fp"],
         "segmenter": joblib.load(SEGMENTER_PATH),
         "explainer": shap.TreeExplainer(model.named_steps["model"]),
     }
@@ -57,9 +59,10 @@ def explain(applicant: pd.DataFrame, artifacts: dict, top: int = 10) -> pd.DataF
     additive), so each row is an original feature with its value in readable units.
     """
     assert len(applicant) == 1, "explain() takes a single applicant"
+    X = applicant.drop(columns=[c for c in (TARGET,) if c in applicant.columns])
     pre = artifacts["model"].named_steps["pre"]
-    Z = pre.transform(applicant.drop(columns=[c for c in (TARGET,) if c in applicant.columns]))
-    readable = pre.named_steps["features"].transform(applicant.drop(columns=[c for c in (TARGET,) if c in applicant.columns]))
+    Z = pre.transform(X)                                         # model inputs
+    readable = pre.named_steps["features"].transform(X)          # same features in original units
     values = artifacts["explainer"].shap_values(Z)[0]
 
     categorical = list(readable.select_dtypes("object").columns)
