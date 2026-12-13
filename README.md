@@ -4,7 +4,7 @@ End-to-end classical machine learning project for CISC 550 Machine Learning (Mer
 Goal: predict whether a loan applicant will have payment difficulties (`TARGET = 1`).
 
 - Dataset: [Home Credit Default Risk (Kaggle)](https://www.kaggle.com/competitions/home-credit-default-risk) — main table `application_train.csv`
-- Final presentation: December 7, 2026
+- Final report and slides (December 14, 2026): [`docs/report/`](docs/report/)
 
 ## Project structure
 
@@ -17,6 +17,7 @@ models/              Trained pipeline, threshold, segmenter and result cache (ge
 reports/             Figures for the report and slides; test-set results (test_results.json)
 app/                 Streamlit app
 docs/                Project notes and decisions log
+docs/report/         Final report (docx, pdf) and presentation slides (pptx)
 ```
 
 ## How the project is organized
